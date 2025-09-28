@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dodge The Obstacles</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2c1810, #1a0f08);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100vw;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 700px;
+            background: linear-gradient(180deg, #ff6b47 0%, #ffb347 30%, #87ceeb 70%, #2c1810 100%);
+            border: 3px solid #8b4513;
+            box-shadow: 0 0 30px rgba(139, 69, 19, 0.5);
+            overflow: hidden;
+        }
+        
+        .game-header {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            padding: 10px;
+            background: rgba(44, 24, 16, 0.9);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            z-index: 100;
+            border-bottom: 2px solid #8b4513;
+        }
+        
+        .score-info {
+            color: #ff6b47;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .timer {
+            color: #ffb347;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .game-canvas {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(180deg, #ff6b47 0%, #ffb347 30%, #87ceeb 70%, #2c1810 100%);
+        }
+        
+        .ninja {
+ position: absolute;
+    bottom: 10px;
+    width: 50px;
+    height: 70px;
+    background-image: url('https://cdn.discordapp.com/attachments/1404844383714414604/1421729177240862732/ninja2.png?ex=68da17fa&is=68d8c67a&hm=49b596a9639bc64eb8a936d6004fb36837aca35863007f78353a02aae06a0fee&');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    transition: left 0.1s ease;
+    z-index: 10;
+        }
+        
+        .ninja::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 15px;
+            
+            border-radius: 50%;
+        }
+        
+        .ninja::after {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+        }
+        
+        .arrow {
+            position: absolute;
+            width: 6px;
+            height: 30px;
+            background: linear-gradient(180deg, #8b4513 0%, #654321 100%);
+            border-radius: 3px;
+            transform: rotate(180deg);
+        }
+        
+        .arrow::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -4px;
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-bottom: 15px solid #8b4513;
+        }
+        
+        .arrow::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: -2px;
+            width: 10px;
+            height: 8px;
+            background: #654321;
+            clip-path: polygon(20% 0%, 80% 0%, 100% 50%, 80% 100%, 20% 100%, 0% 50%);
+        }
+        
+        .shuriken {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            background: #2c2c2c;
+            border-radius: 50%;
+            transform: rotate(0deg);
+            animation: spin 1s linear infinite;
+            border: 2px solid #555;
+        }
+        
+        .shuriken::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, transparent 40%, #2c2c2c 40%, #2c2c2c 60%, transparent 60%);
+            border-radius: 50%;
+        }
+        
+        .shuriken::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 3px;
+            background: #555;
+            box-shadow: 
+                0 -8px 0 #555,
+                8px 0 0 #555,
+                0 8px 0 #555,
+                -8px 0 0 #555,
+                6px -6px 0 #555,
+                6px 6px 0 #555,
+                -6px 6px 0 #555,
+                -6px -6px 0 #555;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .spike-warning {
+            position: absolute;
+            bottom: 0;
+            width: 35px;
+            height: 25px;
+            background: linear-gradient(45deg, #8b4513, #654321);
+            border-radius: 17px 17px 0 0;
+            animation: crack 0.5s ease-in-out infinite alternate;
+            border: 2px solid #4a2c17;
+        }
+        
+        @keyframes crack {
+            0% { 
+                transform: scaleY(1); 
+                opacity: 0.7; 
+                background: linear-gradient(45deg, #8b4513, #654321);
+            }
+            100% { 
+                transform: scaleY(1.2); 
+                opacity: 1; 
+                background: linear-gradient(45deg, #cd853f, #8b4513);
+            }
+        }
+        
+        .spike {
+            position: absolute;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 40px solid #654321;
+            animation: spike-emerge 0.3s ease-out;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+            z-index: 5;
+        }
+        
+        @keyframes spike-emerge {
+            from { transform: translateY(40px); }
+            to { transform: translateY(0); }
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(44, 24, 16, 0.95), rgba(22, 15, 8, 0.95));
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #8b4513;
+            text-align: center;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+        
+        .game-over h2 {
+            color: #ff6b47;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #8b4513, #654321);
+            border: 2px solid #4a2c17;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+        
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #a0522d, #8b4513);
+            transform: translateY(-2px);
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 1000;
+        }
+        
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, rgba(139, 69, 19, 0.3), rgba(101, 67, 33, 0.3));
+            border: 2px solid rgba(139, 69, 19, 0.6);
+            border-radius: 50%;
+            color: #ffb347;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            user-select: none;
+            cursor: pointer;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+        
+        .control-btn:active {
+            background: linear-gradient(135deg, rgba(139, 69, 19, 0.5), rgba(101, 67, 33, 0.5));
+            transform: scale(0.95);
+        }
+        
+        @media (max-width: 480px) {
+            .game-container {
+                max-width: 100vw;
+                max-height: 100vh;
+                border: none;
+            }
+            
+            .controls {
+                bottom: 20px;
+            }
+        }
+        .instructions{
+            position: absolute;
+            left: 5%;
+            top: 5%;
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        How to play the game?<br><br>
+        1. Move left and right using arrow keys <br> or 'a' for left and 'd' for right. <br>
+        2. Avoid getting hit by arrows and spikes
+    </div>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="score-info">
+                <div>Score: <span id="score">0</span></div>
+                <div>High: <span id="highScore">0</span></div>
+            </div>
+            <div class="timer">
+                Time: <span id="timer">0</span>s
+            </div>
+        </div>
+        
+        <div class="game-canvas" id="gameCanvas">
+            <div class="ninja" id="ninja"></div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-btn" id="leftBtn">←</div>
+            <div class="control-btn" id="rightBtn">→</div>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <div>Final Score: <span id="finalScore">0</span></div>
+            <div>Time Survived: <span id="finalTime">0</span>s</div>
+            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        class Game {
+            constructor() {
+                this.ninja = document.getElementById('ninja');
+                this.gameCanvas = document.getElementById('gameCanvas');
+                this.scoreEl = document.getElementById('score');
+                this.timerEl = document.getElementById('timer');
+                this.highScoreEl = document.getElementById('highScore');
+                this.gameOverEl = document.getElementById('gameOver');
+                
+                this.gameWidth = this.gameCanvas.offsetWidth;
+                this.gameHeight = this.gameCanvas.offsetHeight;
+                
+                this.ninjaPos = this.gameWidth / 2 - 15;
+                this.ninjaSpeed = 5;
+                
+                this.arrows = [];
+                this.shurikens = [];
+                this.spikes = [];
+                this.spikeWarnings = [];
+                
+                this.score = 0;
+                this.gameTime = 0;
+                this.gameRunning = false;
+                this.highScore = localStorage.getItem('ninjaHighScore') || 0;
+                
+                this.arrowSpawnRate = 60; // frames
+                this.arrowSpeed = 2;
+                this.lastArrowSpawn = 0;
+                this.lastShurikenSpawn = 0;
+                this.lastSpikeSpawn = 0;
+                
+                this.keys = {};
+                
+                this.init();
+            }
+            
+            init() {
+                this.highScoreEl.textContent = this.highScore;
+                this.ninja.style.left = this.ninjaPos + 'px';
+                
+                // Keyboard events
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                });
+                
+                // Touch controls
+                const leftBtn = document.getElementById('leftBtn');
+                const rightBtn = document.getElementById('rightBtn');
+                
+                leftBtn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.keys['ArrowLeft'] = true;
+                });
+                
+                leftBtn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    this.keys['ArrowLeft'] = false;
+                });
+                
+                rightBtn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.keys['ArrowRight'] = true;
+                });
+                
+                rightBtn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    this.keys['ArrowRight'] = false;
+                });
+                
+                // Mouse events for desktop
+                leftBtn.addEventListener('mousedown', () => this.keys['ArrowLeft'] = true);
+                leftBtn.addEventListener('mouseup', () => this.keys['ArrowLeft'] = false);
+                rightBtn.addEventListener('mousedown', () => this.keys['ArrowRight'] = true);
+                rightBtn.addEventListener('mouseup', () => this.keys['ArrowRight'] = false);
+                
+                this.startGame();
+            }
+            
+            startGame() {
+                this.gameRunning = true;
+                this.startTime = Date.now();
+                this.gameLoop();
+            }
+            
+            gameLoop() {
+                if (!this.gameRunning) return;
+                
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            update() {
+                // Update timer and score
+                this.gameTime = Math.floor((Date.now() - this.startTime) / 1000);
+                this.timerEl.textContent = this.gameTime;
+                this.score = this.gameTime * 10;
+                this.scoreEl.textContent = this.score;
+                
+                // Move ninja
+                if (this.keys['ArrowLeft'] || this.keys['KeyA']) {
+                    this.ninjaPos = Math.max(0, this.ninjaPos - this.ninjaSpeed);
+                }
+                if (this.keys['ArrowRight'] || this.keys['KeyD']) {
+                    this.ninjaPos = Math.min(this.gameWidth - 30, this.ninjaPos + this.ninjaSpeed);
+                }
+                
+                // Spawn arrows
+                this.lastArrowSpawn++;
+                const currentArrowRate = Math.max(20, this.arrowSpawnRate - Math.floor(this.gameTime / 10) * 5);
+                if (this.lastArrowSpawn >= currentArrowRate) {
+                    this.spawnArrow();
+                    this.lastArrowSpawn = 0;
+                }
+                
+                // Spawn shurikens every 30 seconds (replace old ones)
+                if (this.gameTime >= 30 && (this.gameTime - 30) % 30 === 0 && this.lastShurikenSpawn !== this.gameTime) {
+                    // Remove existing shurikens
+                    this.shurikens.forEach(shuriken => shuriken.element.remove());
+                    this.shurikens = [];
+                    
+                    this.spawnShuriken();
+                    this.lastShurikenSpawn = this.gameTime;
+                }
+                
+                // Spawn spikes after 60 seconds
+               // Spawn spikes every 10 seconds from start
+if (this.gameTime > 0 && this.gameTime % 10 === 0 && this.lastSpikeSpawn !== this.gameTime) {
+    // Remove existing spikes and warnings
+    this.spikes.forEach(spike => spike.element.remove());
+    this.spikeWarnings.forEach(warning => warning.element.remove());
+    this.spikes = [];
+    this.spikeWarnings = [];
+    
+    // Spawn new spike warning
+    this.spawnSpikeWarning();
+    this.lastSpikeSpawn = this.gameTime;
+}
+                
+                // Update arrows
+                this.arrows.forEach((arrow, index) => {
+                    arrow.y += this.arrowSpeed + Math.floor(this.gameTime / 20);
+                    if (arrow.y > this.gameHeight) {
+                        arrow.element.remove();
+                        this.arrows.splice(index, 1);
+                    }
+                });
+                
+                // Update shurikens
+                this.shurikens.forEach(shuriken => {
+                    shuriken.x += shuriken.vx;
+                    shuriken.y += shuriken.vy;
+                    
+                    // Bounce off walls
+                    if (shuriken.x <= 0 || shuriken.x >= this.gameWidth - 28) {
+                        shuriken.vx *= -1;
+                        shuriken.x = Math.max(0, Math.min(this.gameWidth - 28, shuriken.x));
+                    }
+                    
+                    // Bounce off top and bottom
+                    if (shuriken.y <= 50 || shuriken.y >= this.gameHeight - 90) {
+                        shuriken.vy *= -1;
+                        shuriken.y = Math.max(50, Math.min(this.gameHeight - 90, shuriken.y));
+                    }
+                });
+                
+                // Update spike warnings and spikes
+                this.spikeWarnings.forEach((warning, index) => {
+                    if (Date.now() - warning.spawnTime >= 5000) {
+                        this.spawnSpike(warning.x);
+                        warning.element.remove();
+                        this.spikeWarnings.splice(index, 1);
+                    }
+                });
+                
+                this.spikes.forEach((spike, index) => {
+                    if (Date.now() - spike.spawnTime >= 500) {
+                        spike.element.remove();
+                        this.spikes.splice(index, 1);
+                    }
+                });
+                
+                // Check collisions
+                this.checkCollisions();
+            }
+            
+            draw() {
+                this.ninja.style.left = this.ninjaPos + 'px';
+                
+                this.arrows.forEach(arrow => {
+                    arrow.element.style.top = arrow.y + 'px';
+                });
+                
+                this.shurikens.forEach(shuriken => {
+                    shuriken.element.style.left = shuriken.x + 'px';
+                    shuriken.element.style.top = shuriken.y + 'px';
+                });
+            }
+            
+            spawnArrow() {
+                const arrow = {
+                    x: Math.random() * (this.gameWidth - 14),
+                    y: 50,
+                    element: document.createElement('div')
+                };
+                
+                arrow.element.className = 'arrow';
+                arrow.element.style.left = arrow.x + 'px';
+                arrow.element.style.top = arrow.y + 'px';
+                
+                this.gameCanvas.appendChild(arrow.element);
+                this.arrows.push(arrow);
+            }
+            
+            spawnShuriken() {
+                const shuriken = {
+                    x: Math.random() * (this.gameWidth - 28),
+                    y: 100 + Math.random() * 200,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    element: document.createElement('div')
+                };
+                
+                shuriken.element.className = 'shuriken';
+                shuriken.element.style.left = shuriken.x + 'px';
+                shuriken.element.style.top = shuriken.y + 'px';
+                
+                this.gameCanvas.appendChild(shuriken.element);
+                this.shurikens.push(shuriken);
+            }
+            
+            spawnSpikeWarning() {
+                const warning = {
+                    x: Math.random() * (this.gameWidth - 35),
+                    spawnTime: Date.now(),
+                    element: document.createElement('div')
+                };
+                
+                warning.element.className = 'spike-warning';
+                warning.element.style.left = warning.x + 'px';
+                
+                this.gameCanvas.appendChild(warning.element);
+                this.spikeWarnings.push(warning);
+            }
+            
+            spawnSpike(x) {
+                const spike = {
+                    x: x,
+                    spawnTime: Date.now(),
+                    element: document.createElement('div')
+                };
+                
+                spike.element.className = 'spike';
+                spike.element.style.left = x + 'px';
+                
+                this.gameCanvas.appendChild(spike.element);
+                this.spikes.push(spike);
+            }
+            
+            checkCollisions() {
+                const ninjaRect = {
+                    x: this.ninjaPos,
+                    y: this.gameHeight - 65,
+                    width: 35,
+                    height: 45
+                };
+                
+                // Check arrow collisions
+                this.arrows.forEach(arrow => {
+                    const arrowRect = {
+                        x: arrow.x,
+                        y: arrow.y,
+                        width: 6,
+                        height: 10
+                    };
+                    
+                    if (this.isColliding(ninjaRect, arrowRect)) {
+                        this.gameOver();
+                    }
+                });
+                
+                // Check shuriken collisions
+                this.shurikens.forEach(shuriken => {
+                    const shurikenRect = {
+                        x: shuriken.x,
+                        y: shuriken.y,
+                        width: 28,
+                        height: 28
+                    };
+                    
+                    if (this.isColliding(ninjaRect, shurikenRect)) {
+                        this.gameOver();
+                    }
+                });
+                
+                // Check spike collisions
+                this.spikes.forEach(spike => {
+                    const spikeRect = {
+                        x: spike.x,
+                        y: this.gameHeight - 45,
+                        width: 34,
+                        height: 45
+                    };
+                    
+                    if (this.isColliding(ninjaRect, spikeRect)) {
+                        this.gameOver();
+                    }
+                });
+            }
+            
+            isColliding(rect1, rect2) {
+                return rect1.x < rect2.x + rect2.width &&
+                       rect1.x + rect1.width > rect2.x &&
+                       rect1.y < rect2.y + rect2.height &&
+                       rect1.y + rect1.height > rect2.y;
+            }
+            
+            gameOver() {
+                this.gameRunning = false;
+                
+                // Update high score
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('ninjaHighScore', this.highScore);
+                    this.highScoreEl.textContent = this.highScore;
+                }
+                
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalTime').textContent = this.gameTime;
+                this.gameOverEl.style.display = 'block';
+            }
+            
+            restart() {
+                // Clear all elements
+                this.arrows.forEach(arrow => arrow.element.remove());
+                this.shurikens.forEach(shuriken => shuriken.element.remove());
+                this.spikes.forEach(spike => spike.element.remove());
+                this.spikeWarnings.forEach(warning => warning.element.remove());
+                
+                this.arrows = [];
+                this.shurikens = [];
+                this.spikes = [];
+                this.spikeWarnings = [];
+                
+                this.score = 0;
+                this.gameTime = 0;
+                this.ninjaPos = this.gameWidth / 2 - 17.5;
+                this.lastArrowSpawn = 0;
+                this.lastShurikenSpawn = 0;
+                this.lastSpikeSpawn = 0;
+                
+                this.gameOverEl.style.display = 'none';
+                this.startGame();
+            }
+        }
+        
+        let game;
+        
+        function initGame() {
+            game = new Game();
+        }
+        
+        function restartGame() {
+            game.restart();
+        }
+        
+        // Start game when page loads
+        window.addEventListener('load', initGame);
+        
+        // Prevent scroll on mobile
+        document.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+        }, { passive: false });
+        
+        // Prevent zoom on double tap
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
